@@ -27,20 +27,20 @@
    pip3 install rocker
    ```
 
-2. Download Required Docker Images
+3. Download Required Docker Images
    ```shell
    docker pull tumgeka/carla-autoware-bridge:latest
    docker pull carlasim/carla :0.9.15
    docker pull ghcr.io/autowarefoundation/autoware:humble-2024.01-cuda-amd64
    ```
 
-3. Create and Change to the Working Directory. It's `${HOME}/carla-autoware-bridge` by default.
+4. Create and Change to the Working Directory. It's `${HOME}/carla-autoware-bridge` by default.
    ```shell
    mkdir -p ${HOME}/carla-autoware-bridge
    pushd ${HOME}/carla-autoware-bridge
    ```
 
-4. Clone Required Git Repositories
+5. Clone Required Git Repositories
    ```shell
    git clone https://github.com/autowarefoundation/autoware.git
    pushd autoware
@@ -50,7 +50,7 @@
    git clone https://github.com/TUMFTM/Carla_t2.git
    ```
 
-### Autoware Environment
+### Run Autoware environment
 1. Create new Docker image from `ghcr.io/autowarefoundation/autoware:humble-2024.01-cuda-amd64`. This is required to run Autoware with CARLA Bridge with new Dockerfile content in command line mode.
 
     ```shell
@@ -67,26 +67,20 @@
         --build-arg BASE_IMAGE=ghcr.io/autowarefoundation/autoware:humble-2024.01-cuda-amd64 \
         -f Dockerfile.autoware .
     ```
-2. Run Autoware Container
-* KETI Standard Environment
-  ```shell
-  rocker --network=host --x11 --nvidia \
+
+2. Run Autoware Container and open a terminal in it.
+
+    ```shell
+    rocker --network=host --x11 --nvidia \
         -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -e LIBGL_ALWAYS_SOFTWARE=1 \
         --volume ${HOME}/carla-autoware-bridge/:/carla-autoware-bridge \
         --mode interactive \
         -- autoware-humble-2024.01-cuda-amd64
     ```
-* This command will start the Autoware environment with NVIDIA GPU support and X11 forwarding for GUI applications.
-  ```shell
-  rocker --nvidia --x11 \
-        --volume ~/carla-autoware-bridge/autoware:/home/autoware/autoware \
-        --volume /tmp/.X11-unix:/tmp/.X11-unix \
-        --env DISPLAY=$DISPLAY \
-        ghcr.io/autowarefoundation/autoware:humble-2024.01-cuda-amd64
-    ```
 
-3. Build Autoware ( in Autoware Container Environment )
+3. Build Autoware ( in Autoware Container Terminal)
    ```shell
+   # In Autoware Container Terminal
    cd /carla-autoware-bridge/autoware
    vcs import src < autoware.repos
    colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release
@@ -94,7 +88,7 @@
 
 4. Downlaod Carla Town10 HD map
    ```shell
-   pushd ${HOME}/carla-autoware-bridge/
+   pushd /carla-autoware-bridge/
    mkdir Town10/
 
    # Download the Town10 map from https://syncandshare.lrz.de/getlink/fiBgYSNkmsmRB28meoX3gZ and store it in the Town10 directory
@@ -104,17 +98,44 @@
    * launcher/autoware_launch/autoware_launch/launch/autoware.launch.xml
    * launcher/autoware_launch/autoware_launch/launch/components/tier4_localization_component.launch.xml
 
-6. Launch Carsim carla simulator
+6. Build `autoware_launch` again
+    ```shell
+    # In Autoware Container Terminal
+    cd /carla-autoware-bridge/autoware
+    colcon build --packages-select autoware_launch
+    ```
+
+# Run CARLA Bridge environment
+1. Launch Carsim carla simulator ( in the host terminal )
+
    ```shell
-   docker run --privileged --gpus all --net=host -e DISPLAY=$DISPLAY carlasim/carla :0.9.15 /bin/bash ./CarlaUE4.sh -carla-rpc-port=1403
+   docker run --privileged --gpus all --net=host -e DISPLAY=$DISPLAY carlasim/carla:0.9.15 /bin/bash ./CarlaUE4.sh -carla-rpc-port=1403
    ```
 
-7. Launch Autoware Carla Bridge
+2. Launch Autoware Carla Bridge ( in the host terminal )
+
    ```shell
-   docker run -it -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --network host tumgeka/ carla-autoware-bridge:latest
+   docker run -it -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --network host tumgeka/carla-autoware-bridge:latest
+   # In the CARLA Bridge Container Terminal
    ros2 launch carla_autoware_bridge carla_aw_bridge.launch.py port:=1403 town:=Town10HD
    ```
-6. Launch Autoware
-   ```shell
-   ros2 launch autoware_launch e2e_simulator.launch.xml vehicle_model:=carla_t2_vehicle sensor_model:=carla_t2_sensor_kit map_path:=/carla-autoware-bridge/Town10
+
    ```
+   docker run -it -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp --network host tumgeka/carla-autoware-bridge:latest ros2 launch carla_autoware_bridge carla_aw_bridge.launch.py port:=1403 town:=Town10HD
+   ```
+
+3. Launch Autoware ( in the Autoware Container Terminal )
+   If you terminated the Autoware Container Terminal created, run it again
+   ```shell
+       rocker --network=host --x11 --nvidia \
+        -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -e LIBGL_ALWAYS_SOFTWARE=0 \
+        --volume ${HOME}/carla-autoware-bridge/:/carla-autoware-bridge \
+        --mode interactive \
+        -- autoware-humble-2025.01-cuda-amd64
+   ```
+
+   Launch Autoware
+   ```shell
+   pushd /carla-autoware-bridge/autoware && source install/setup.bash && ros2 launch autoware_launch e2e_simulator.launch.xml vehicle_model:=carla_t2_vehicle sensor_model:=carla_t2_sensor_kit map_path:=/carla-autoware-bridge/Town1
+   ```
+   
