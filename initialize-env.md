@@ -95,15 +95,56 @@
    ```
 
 5. Edit two files in `/carla-autoware-bridge/autoware/src`
-   * launcher/autoware_launch/autoware_launch/launch/autoware.launch.xml
-   * launcher/autoware_launch/autoware_launch/launch/components/tier4_localization_component.launch.xml
+   `launcher/autoware_launch/autoware_launch/launch/autoware.launch.xml`
+   ` launcher/autoware_launch/autoware_launch/launch/components/tier4_localization_component.launch.xml`
+
+   a. Create a patch file to modify the `autoware.launch.xml` and `tier4_localization_component.launch.xml` files.
+
+      **<ins>/tmp/changes.patch</ins>**
+      ```
+      diff --git a/autoware_launch/launch/autoware.launch.xml b/autoware_launch/launch/autoware.launch.xml
+      index 80822d0..fbee218 100644
+      --- a/autoware_launch/launch/autoware.launch.xml
+      +++ b/autoware_launch/launch/autoware.launch.xml
+      @@ -68,7 +68,8 @@
+             <arg name="sensor_model" value="$(var sensor_model)"/>
+             <arg name="vehicle_id" value="$(var vehicle_id)"/>
+             <arg name="launch_vehicle_interface" value="$(var launch_vehicle_interface)"/>
+      -      <arg name="config_dir" value="$(find-pkg-share individual_params)/config/$(var vehicle_id)/$(var sensor_model)"/>
+      +      <!-- <arg name="config_dir" value="$(find-pkg-share individual_params)/config/$(var vehicle_id)/$(var sensor_model)"/> -->
+      +      <arg name="config_dir" value="$(find-pkg-share carla_t2_sensor_kit_description)/config"/>
+           </include>
+         </group>
+
+      diff --git a/autoware_launch/launch/components/tier4_localization_component.launch.xml b/autoware_launch/launch/components/tier4_localization_component.launch.xml
+      index 88b326b..953b002 100644
+      --- a/autoware_launch/launch/components/tier4_localization_component.launch.xml
+      +++ b/autoware_launch/launch/components/tier4_localization_component.launch.xml
+      @@ -3,7 +3,9 @@
+         <let name="loc_config_path" value="$(find-pkg-share autoware_launch)/config/localization"/>
+         <arg name="pose_source" default="ndt" description="select pose_estimator: ndt, yabloc, eagleye"/>
+         <arg name="twist_source" default="gyro_odom" description="select twist_estimator. gyro_odom, eagleye"/>
+      -  <arg name="input_pointcloud" default="/sensing/lidar/top/pointcloud" description="The topic will be used in the localization util module"/>
+      +  <!-- <arg name="input_pointcloud" default="/sensing/lidar/top/pointcloud" description="The topic will be used in the localization util module"/> -->
+      +  <arg name="input_pointcloud" default="/sensor/lidar/front" description="The topic will be used in the localization util module"/>
+      +  <arg name="lidar_container_name" default="/sensing/lidar/front/pointcloud_preprocessor/pointcloud_container" description="The target container to which lidar preprocessing nodes in localization be attached"/>
+
+         <group>
+           <include file="$(find-pkg-share tier4_localization_launch)/launch/localization.launch.xml">
+      ```
+
+   b. Apply the patch to the files in the Autoware Container Terminal
+   ```shell
+   pushd /carla-autoware-bridge/autoware/src/autoware_launch
+   patch -p1 < /tmp/changes.patch
+   ```
 
 6. Build `autoware_launch` again
-    ```shell
-    # In Autoware Container Terminal
-    cd /carla-autoware-bridge/autoware
-    colcon build --packages-select autoware_launch
-    ```
+   ```shell
+   # In Autoware Container Terminal
+   cd /carla-autoware-bridge/autoware
+   colcon build --packages-select autoware_launch
+   ```
 
 # Run CARLA Bridge environment
 1. Launch Carsim carla simulator ( in the host terminal )
@@ -136,6 +177,6 @@
 
    Launch Autoware
    ```shell
-   pushd /carla-autoware-bridge/autoware && source install/setup.bash && ros2 launch autoware_launch e2e_simulator.launch.xml vehicle_model:=carla_t2_vehicle sensor_model:=carla_t2_sensor_kit map_path:=/carla-autoware-bridge/Town1
+   pushd /carla-autoware-bridge/autoware && source install/setup.bash && ros2 launch autoware_launch e2e_simulator.launch.xml vehicle_model:=carla_t2_vehicle sensor_model:=carla_t2_sensor_kit map_path:=/carla-autoware-bridge/Town10
    ```
-   
+
