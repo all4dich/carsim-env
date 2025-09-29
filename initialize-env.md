@@ -74,8 +74,7 @@
     rocker --network=host --x11 --nvidia \
         -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -e LIBGL_ALWAYS_SOFTWARE=1 \
         --volume ${HOME}/carla-autoware-bridge/:/carla-autoware-bridge \
-        --mode interactive \
-        -- autoware-humble-2024.01-cuda-amd64
+        --mode interactive -- autoware-humble-2024.01-cuda-amd64
     ```
 
 3. Build Autoware ( in Autoware Container Terminal)
@@ -96,7 +95,7 @@
 
 5. Edit two files in `/carla-autoware-bridge/autoware/src`
    `launcher/autoware_launch/autoware_launch/launch/autoware.launch.xml`
-   ` launcher/autoware_launch/autoware_launch/launch/components/tier4_localization_component.launch.xml`
+   `launcher/autoware_launch/autoware_launch/launch/components/tier4_localization_component.launch.xml`
 
    a. Create a patch file to modify the `autoware.launch.xml` and `tier4_localization_component.launch.xml` files.
 
@@ -135,7 +134,7 @@
 
    b. Apply the patch to the files in the Autoware Container Terminal
    ```shell
-   pushd /carla-autoware-bridge/autoware/src/autoware_launch
+   pushd /carla-autoware-bridge/autoware/src/launcher/autoware_launch
    patch -p1 < /tmp/changes.patch
    ```
 
@@ -172,7 +171,7 @@
         -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -e LIBGL_ALWAYS_SOFTWARE=0 \
         --volume ${HOME}/carla-autoware-bridge/:/carla-autoware-bridge \
         --mode interactive \
-        -- autoware-humble-2025.01-cuda-amd64
+        -- autoware-humble-2024.01-cuda-amd64
    ```
 
    Launch Autoware
